@@ -73,18 +73,19 @@ static inline long __syscall3(long n, long a1, long a2, long a3) {
 LionsOS provides the `__sysinfo` implementation in `libc_init()`:
 
 ```c
-void libc_init(libc_socket_config_t *socket_config, void *heap, size_t heap_size) {
+void libc_init(lions_libc_options_t *options) {
     /* Syscall table init */
     __sysinfo = (size_t)sel4_vsyscall;
-...
+    ...
+}
 ```
 
 ## Usage
 
-To build the LionsOS libc, include the `lib/libc/libc.mk` snippet in your
-top-level Makefile:
+To build the LionsOS libc, idepend on `$(LIONS_LIBC)/lib/libc.a`. The `libc`
+makefile snippets are automatically included as part of the `lionsos.mk` snippet.
 
-```
+```make
 include $(LIONSOS)/lib/libc/libc.mk
 ```
 
@@ -124,23 +125,48 @@ Before using any libc functionality, the component must call `libc_init()`:
 ```c
 #include <lions/posix/posix.h>
 
-static char heap[0x100000];
+static char libc_heap[0x100000];
 
 void init(void) {
-    libc_init(NULL, heap, sizeof(heap));
+    libc_init(&(lions_libc_options_t){
+        .version = LIONS_LIBC_OPTIONS_V1,
+        .socket_config = &socket_config,
+        .heap = libc_heap,
+        .heap_size = sizeof(libc_heap),
+        .timer_config = &timer_config,
+        .fs_connection = &fs_config.server,
+        .serial_tx_queue = &serial_tx_queue_handle,
+        .serial_config = &serial_config,
+    });
     ...
 }
 ```
 
-The second and third arguments are the memory region that `brk` and anonymous
-`mmap` allocate from. The component owns this region, so how much memory it
-gets is up to the component rather than the library. Pass `NULL` and `0` if it
-does not need heap allocation.
+Most of the arguments are optional. Leave them out, or pass `NULL`/`0` if you
+want to disable them. `version` is used to allow us to add new fields to the
+`lions_libc_options_t` and fail loudly for consumers.
 
-The first argument describes the socket operations that the component provides,
+The `heap` and `heap_size` describe the memory region used for `brk` and anonymous
+`mmap`. The component owns this region, so how much memory it gets is up to the
+component rather than the library. Pass `NULL` and `0` if it does not need heap
+allocation.
+
+The `socket_config` argument describes the socket operations that the component provides,
 since the library itself does not talk to the network sub-system. It may be
 `NULL` for components that do not use sockets; see `libc_socket_config_t` in
-`include/lions/posix/posix.h` for the operations required.
+`include/lions/posix/posix.h` for the operations required to be implemented.
+
+The `timer_config` enables use of `gettimeofday` and `nanosleep` syscalls, as
+libc needs to know how to communicate with our timer subsystem.
+
+`fs_connection` describes how to talk to a filesystem server. Passing `NULL`
+leaves these syscalls defined, but they are stubbed out to mostly return `ENOENT`
+as if no files existed.
+
+The `serial_tx_queue` and `serial_config` allow us to hook up the STDOUT/STDERR
+file descriptors up to the sDDF serial subsystem. If you leave these as zero,
+components are able to print in debug mode via the `seL4_DebugPutString` mechanism.
+Note that this is very slow and not recommended.
 
 ## POSIX Implementations and Compiler Runtime Support
 
