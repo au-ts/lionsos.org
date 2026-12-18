@@ -82,8 +82,8 @@ void libc_init(lions_libc_options_t *options) {
 
 ## Usage
 
-To build the LionsOS libc, idepend on `$(LIONS_LIBC)/lib/libc.a`. The `libc`
-makefile snippets are automatically included as part of the `lionsos.mk` snippet.
+To build the LionsOS libc, depend on `$(LIONS_LIBC)/lib/libc.a`. The `libc`
+makefile snippet is automatically included as part of the `lionsos.mk` snippet.
 
 ```make
 include $(LIONSOS)/lib/libc/libc.mk
@@ -143,10 +143,10 @@ void init(void) {
 ```
 
 Most of the arguments are optional. Leave them out, or pass `NULL`/`0` if you
-want to disable them. `version` is used to allow us to add new fields to the
+want to disable them. `version` is used to allow us to add new fields to
 `lions_libc_options_t` and fail loudly for consumers.
 
-The `heap` and `heap_size` describe the memory region used for `brk` and anonymous
+`heap` and `heap_size` describe the memory region used for `brk` and anonymous
 `mmap`. The component owns this region, so how much memory it gets is up to the
 component rather than the library. Pass `NULL` and `0` if it does not need heap
 allocation.
@@ -163,7 +163,7 @@ libc needs to know how to communicate with our timer subsystem.
 leaves these syscalls defined, but they are stubbed out to mostly return `ENOENT`
 as if no files existed.
 
-The `serial_tx_queue` and `serial_config` allow us to hook up the STDOUT/STDERR
+The `serial_tx_queue` and `serial_config` allow us to hook the STDOUT/STDERR
 file descriptors up to the sDDF serial subsystem. If you leave these as zero,
 components are able to print in debug mode via the `seL4_DebugPutString` mechanism.
 Note that this is very slow and not recommended.
